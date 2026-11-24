@@ -26,6 +26,8 @@
   # collides is still reachable via `9 <cmd>` (plan9port's dispatcher, which
   # is the only thing it puts on PATH by default).
   environment.variables.PLAN9 = "${pkgs.plan9port}/plan9";
+  environment.variables.EDITOR = "vim";
+  environment.variables.BROWSER = "google-chrome";
 
   programs.zsh = {
     enable = true;

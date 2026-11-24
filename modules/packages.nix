@@ -33,7 +33,6 @@
     alacritty
     piper
     libreoffice
-    librepods
     jq
     gnumake
     containerlab # run via `sudo containerlab`/`sudo clab`, needs netns/veth privileges
