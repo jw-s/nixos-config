@@ -40,5 +40,20 @@
     plan9port
     go
     gcc
+
+    # surf browser build deps (see ~/Workspace/surf/config.mk)
+    # .dev outputs are needed too: systemPackages only installs the
+    # default "out" output, but headers/.pc files live in "dev"
+    pkg-config
+    libx11
+    libx11.dev
+    gtk3
+    gtk3.dev
+    gcr
+    gcr.dev
+    webkitgtk_4_1
+    webkitgtk_4_1.dev
+    glib
+    glib.dev
   ];
 }
