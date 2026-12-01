@@ -10,7 +10,7 @@
   #   nix-prefetch-url --unpack https://github.com/9fans/plan9port/archive/<rev>.tar.gz
   nixpkgs.overlays = [
     (_final: prev: {
-      plan9port = prev.plan9port.overrideAttrs (_old: {
+      plan9port = prev.plan9port.overrideAttrs (old: {
         version = "0-unstable-2026-10-20";
         src = prev.fetchFromGitHub {
           owner = "9fans";
@@ -18,6 +18,34 @@
           rev = "1f1396913fb5372408f442ed26933f5ae4b399cd";
           hash = "sha256-rvPFa5tBdHht+0kCweO9/TtY0IpJGN+9j3jTRSEdLSY=";
         };
+
+        # Upstream's top-level build skips src/cmd/upas entirely (see
+        # src/cmd/mkfile's $BUGGERED list), so acme's Mail has nothing to
+        # mount. It also fails to link on GCC >=10: dat.h declares a few
+        # globals (msgfreed, msgallocd, debug) without `extern`, relying on
+        # pre-GCC10 "common symbol" linking that -fno-common (GCC's modern
+        # default) rejects as multiple-definition errors. Bake -fcommon
+        # into the already-generated build config and build it by hand.
+        #
+        # upas/fs always posts itself under the namespace name "upasfs"
+        # (hardcoded, not configurable), so use `Mail -n upasfs` to match.
+        postInstall = (old.postInstall or "") + ''
+          export PLAN9=$out/plan9
+          # Patch CFLAGS with the normal sandbox PATH still in effect (GNU
+          # sed, which supports -i); plan9port ships its own `sed` with no
+          # -i support, so this must run before bin/ is prepended to PATH.
+          sed -i "s/^CFLAGS='/CFLAGS='-fcommon /" $PLAN9/config
+          # Prepend bin/ only for the duration of the mk calls below, then
+          # restore PATH: plan9port also ships its own `date` (no `+%s`
+          # support), and leaking bin/ onto PATH breaks stdenv's own
+          # phase-timing bookkeeping (`date +%s`) that runs right after
+          # this hook returns.
+          __oldPath="$PATH"
+          export PATH=$PLAN9/bin:$PATH
+          ( cd $PLAN9/src/cmd/upas/common && mk install )
+          ( cd $PLAN9/src/cmd/upas/fs && mk install )
+          export PATH="$__oldPath"
+        '';
       });
     })
   ];
@@ -40,6 +68,13 @@
     plan9port
     go
     gcc
+
+    # mail: fetch Gmail/Outlook via IMAP into a local mbox for acme Mail,
+    # authenticating with OAuth2 (see modules/packages.nix history / chat
+    # for the oama+fdm setup)
+    fdm
+    oama
+    libsecret # provides `secret-tool`, which oama's KEYRING backend shells out to
 
     # surf browser build deps (see ~/Workspace/surf/config.mk)
     # .dev outputs are needed too: systemPackages only installs the
