@@ -31,6 +31,28 @@
         # (hardcoded, not configurable), so use `Mail -n upasfs` to match.
         postInstall = (old.postInstall or "") + ''
           export PLAN9=$out/plan9
+          PFS=$PLAN9/src/cmd/upas/fs
+
+          # plan9mbox (the backend for a plain local mbox file, used by
+          # `-f`/the default /mail/box/$user/mbox) never sets mb->ctl, unlike
+          # imap4mbox/pop3mbox. mbox.c's newmbox() only exposes a per-mailbox
+          # "ctl" file when mb->ctl is set, so local mbox mailboxes never get
+          # one - and acme's Mail unconditionally opens <mboxname>/ctl at
+          # startup (mail.c), failing hard with "can't open mbox/ctl" for
+          # every local-mbox setup. Add a trivial ctl handler and wire it in.
+          sed -i '/#include "dat.h"/a char*\tplan9ctl(Mailbox*, int, char**);' $PFS/plan9.c
+          sed -i '/mb->sync = plan9syncmbox;/a\\tmb->ctl = plan9ctl;' $PFS/plan9.c
+          cat >> $PFS/plan9.c <<'CTLEOF'
+
+char*
+plan9ctl(Mailbox *mb, int argc, char **argv)
+{
+	if(argc < 1)
+		return "bad control message";
+	return nil;
+}
+CTLEOF
+
           # Patch CFLAGS with the normal sandbox PATH still in effect (GNU
           # sed, which supports -i); plan9port ships its own `sed` with no
           # -i support, so this must run before bin/ is prepended to PATH.
@@ -43,7 +65,7 @@
           __oldPath="$PATH"
           export PATH=$PLAN9/bin:$PATH
           ( cd $PLAN9/src/cmd/upas/common && mk install )
-          ( cd $PLAN9/src/cmd/upas/fs && mk install )
+          ( cd $PFS && mk install )
           export PATH="$__oldPath"
         '';
       });

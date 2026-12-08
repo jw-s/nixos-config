@@ -16,6 +16,7 @@
     ../../modules/users.nix
     ../../modules/packages.nix
     ../../modules/nix-settings.nix
+    ../../modules/mail.nix
   ];
 
   networking.hostName = "nixos";
