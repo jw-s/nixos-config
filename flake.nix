@@ -3,7 +3,7 @@
 
   inputs = {
     # Pinned to a known-good commit; bump deliberately with `nix flake update`.
-    nixpkgs.url = "github:NixOS/nixpkgs/da6dc0e7b26060f2f71ce3ef7088fb56ee44fa36";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     musnix = {
       url = "github:musnix/musnix";

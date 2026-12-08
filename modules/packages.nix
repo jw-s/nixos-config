@@ -106,8 +106,8 @@ CTLEOF
     libx11.dev
     gtk3
     gtk3.dev
-    gcr
-    gcr.dev
+    gcr_3
+    gcr_3.dev
     webkitgtk_4_1
     webkitgtk_4_1.dev
     glib
